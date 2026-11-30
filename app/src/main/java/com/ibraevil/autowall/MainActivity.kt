@@ -118,7 +118,16 @@ private val englishText = mapOf(
     "العربية" to "Arabic",
     "الإنجليزية" to "English"
 )
-private fun tr(value: String, english: Boolean): String = if (english) englishText[value] ?: value else value
+private fun tr(value: String, english: Boolean): String {
+    if (!english) return value
+    val interval = Regex("^تم تشغيل التغيير كل ([0-9]+) دقيقة( باستخدام المنبه الدقيق)?$").matchEntire(value)
+    if (interval != null) {
+        val minutes = interval.groupValues[1]
+        return if (interval.groupValues[2].isNotEmpty()) "Rotation started every $minutes minutes using exact alarms"
+            else "Rotation started every $minutes minutes"
+    }
+    return englishText[value] ?: value
+}
 
 
 private val EvilPurple = Color(0xFFB34CFF)
