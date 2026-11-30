@@ -11,7 +11,7 @@ class WallpaperAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
-    override fun onAccessibilityButtonClicked() {
+    override fun onAccessibilityButtonClicked(displayId: Int) {
         val changed = WallpaperRotation.rotate(this)
         Toast.makeText(
             this,
