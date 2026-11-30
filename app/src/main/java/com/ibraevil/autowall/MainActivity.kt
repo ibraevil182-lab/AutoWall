@@ -238,6 +238,7 @@ class MainActivity : ComponentActivity() {
                                     try {
                                         applyWallpaper(file, target)
                                         currentUri = file.uri.toString()
+                                        refreshCurrentWallpaper()
                                         prefs.edit().putString("current_uri", currentUri).apply()
                                         status = "تم تطبيق الخلفية المختارة"
                                         tab = WalloraTab.HOME
