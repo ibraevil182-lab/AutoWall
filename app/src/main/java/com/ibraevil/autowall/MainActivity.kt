@@ -141,6 +141,7 @@ class MainActivity : ComponentActivity() {
     private var status by mutableStateOf("التغيير التلقائي متوقف")
     private var currentUri by mutableStateOf<String?>(null)
     private var actualWallpaper by mutableStateOf<Drawable?>(null)
+    @Volatile private var folderLoadToken = 0
     private val favorites = mutableStateListOf<String>()
     private fun refreshCurrentWallpaper() { actualWallpaper = try { WallpaperManager.getInstance(this).drawable } catch (_: Exception) { null } }
 
@@ -357,14 +358,33 @@ class MainActivity : ComponentActivity() {
 
     private fun loadFolder() {
         val saved = prefs.getString("tree_uri", null)
-        if (saved == null) { folderName = "لم يتم اختيار مجلد"; images = emptyList(); return }
-        try {
-            val root = DocumentFile.fromTreeUri(this, Uri.parse(saved))
-            folderName = root?.name ?: "المجلد المحدد"
-            val found = mutableListOf<DocumentFile>()
-            root?.let { collectImages(it, found) }
-            images = found
-        } catch (_: Exception) { folderName = "المجلد غير متاح"; images = emptyList() }
+        if (saved == null) {
+            folderName = "لم يتم اختيار مجلد"
+            images = emptyList()
+            return
+        }
+        val requestToken = ++folderLoadToken
+        Thread {
+            try {
+                val root = DocumentFile.fromTreeUri(this, Uri.parse(saved))
+                val loadedName = root?.name ?: "المجلد المحدد"
+                val found = mutableListOf<DocumentFile>()
+                root?.let { collectImages(it, found) }
+                runOnUiThread {
+                    if (requestToken == folderLoadToken) {
+                        folderName = loadedName
+                        images = found
+                    }
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    if (requestToken == folderLoadToken) {
+                        folderName = "المجلد غير متاح"
+                        images = emptyList()
+                    }
+                }
+            }
+        }.start()
     }
 
     private fun collectImages(folder: DocumentFile, output: MutableList<DocumentFile>) {
