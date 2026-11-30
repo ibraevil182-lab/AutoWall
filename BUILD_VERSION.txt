@@ -1,2 +1,2 @@
-Evil Backgrounds 3.0
+Evil Backgrounds 3.2
 Build branch: evil-backgrounds-v3
