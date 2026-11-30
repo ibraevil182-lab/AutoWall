@@ -128,7 +128,7 @@ fun OnlineWallpapersScreen(english: Boolean, onFavorite: (String) -> Unit, onApp
                                 Icon(if (favorites.contains(item.original)) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = if (english) "Favorite" else "مفضلة")
                             }
                             IconButton(onClick = { onApply(item.original) }) { Icon(Icons.Default.OpenInNew, contentDescription = if (english) "Apply wallpaper" else "تطبيق الخلفية") }
-                            IconButton(onClick = { onSave(item.original, item.title) }) { Icon(Icons.Default.LibraryAdd, contentDescription = if (english) "Add to My Wallpapers" else "إضافة إلى خلفياتي") }
+                            IconButton(onClick = { onSave(item.original, item.title) }) { Icon(Icons.Default.Download, contentDescription = if (english) "Add to My Wallpapers" else "إضافة إلى خلفياتي") }
                             IconButton(onClick = { downloadWallpaper(context, item) }) { Icon(Icons.Default.Download, contentDescription = if (english) "Download" else "تنزيل") }
                         }
                     }
