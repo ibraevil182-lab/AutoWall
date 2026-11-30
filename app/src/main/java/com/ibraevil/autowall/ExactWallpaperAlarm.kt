@@ -32,42 +32,13 @@ class WallpaperAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val prefs = context.getSharedPreferences("autowall", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("auto_enabled", false)) return
-        val tree = prefs.getString("tree_uri", null) ?: return
-        try {
-            val root = DocumentFile.fromTreeUri(context, Uri.parse(tree)) ?: return
-            val images = mutableListOf<DocumentFile>()
-            collect(root, images)
-            if (images.isEmpty()) return
-            val current = prefs.getString("current_uri", null)
-            val mode = prefs.getString("mode", "random")
-            val selected = if (mode == "ordered") {
-                val index = images.indexOfFirst { it.uri.toString() == current }
-                images[(index + 1).mod(images.size)]
-            } else images.filterNot { it.uri.toString() == current }.ifEmpty { images }.random()
-            val manager = android.app.WallpaperManager.getInstance(context)
-            val target = prefs.getString("target", "both")
-            context.contentResolver.openInputStream(selected.uri)?.use { stream ->
-                when (target) {
-                    "home" -> manager.setStream(stream, null, true, android.app.WallpaperManager.FLAG_SYSTEM)
-                    "lock" -> manager.setStream(stream, null, true, android.app.WallpaperManager.FLAG_LOCK)
-                    else -> manager.setStream(stream, null, true, android.app.WallpaperManager.FLAG_SYSTEM)
-                }
-            }
-            if (target == "both") context.contentResolver.openInputStream(selected.uri)?.use { stream ->
-                manager.setStream(stream, null, true, android.app.WallpaperManager.FLAG_LOCK)
-            }
-            prefs.edit().putString("current_uri", selected.uri.toString()).apply()
-        } catch (_: Exception) { }
+        WallpaperRotation.rotate(context)
         val minutes = prefs.getInt("interval_minutes", 1)
         if (minutes < 15 && prefs.getBoolean("auto_enabled", false)) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            if (Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()) ExactWallpaperAlarm.schedule(context, minutes)
-        }
-    }
-    private fun collect(folder: DocumentFile, output: MutableList<DocumentFile>) {
-        folder.listFiles().forEach { file ->
-            if (file.isDirectory) collect(file, output)
-            else if (file.isFile && file.type?.startsWith("image/") == true) output.add(file)
+            if (Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()) {
+                ExactWallpaperAlarm.schedule(context, minutes)
+            }
         }
     }
 }
