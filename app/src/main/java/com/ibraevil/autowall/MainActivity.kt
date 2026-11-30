@@ -304,7 +304,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); refreshCurrentWallpaper() }
 
     private fun toggleFavorite(uri: String) { if (favorites.contains(uri)) favorites.remove(uri) else favorites.add(uri); prefs.edit().putStringSet("favorites", favorites.toSet()).apply() }
-    private fun applyFavorite(uri: String, target: String, done: () -> Unit) { try { val manager = WallpaperManager.getInstance(this); contentResolver.openInputStream(Uri.parse(uri))?.use { manager.setStream(it, null, true, if (target == "lock") WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM) }; done() } catch (_: Exception) { status = "تعذر تطبيق الصورة" } }
+    private fun applyFavorite(uri: String, target: String, done: () -> Unit) { if (uri.startsWith("https://")) { applyRemoteWallpaper(uri, target, done); return }; try { val manager = WallpaperManager.getInstance(this); contentResolver.openInputStream(Uri.parse(uri))?.use { manager.setStream(it, null, true, if (target == "lock") WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM) } ?: throw IllegalStateException("Image unavailable"); done() } catch (_: Exception) { status = "تعذر تطبيق الصورة" } }
     private fun applyRemoteWallpaper(url: String, target: String, done: () -> Unit) { Thread { try { val connection = java.net.URL(url).openConnection(); connection.connectTimeout = 12000; connection.readTimeout = 20000; connection.getInputStream().use { input -> runOnUiThread { try { val manager = WallpaperManager.getInstance(this); manager.setStream(input, null, true, if (target == "lock") WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM); done() } catch (_: Exception) { status = "تعذر تطبيق الصورة" } } } } catch (_: Exception) { runOnUiThread { status = "تعذر تحميل الصورة" } } }.start() }
 
     private fun startRotation(minutes: Int, result: (String) -> Unit) {
@@ -373,6 +373,7 @@ class MainActivity : ComponentActivity() {
         try {
             applyWallpaper(file, target)
             done(file.uri.toString())
+            refreshCurrentWallpaper()
             prefs.edit().putString("current_uri", file.uri.toString()).apply()
             status = "تم تغيير الخلفية"
         } catch (_: Exception) { status = "تعذر تطبيق الصورة" }
@@ -537,24 +538,28 @@ private fun ScheduleScreen(
 
 @Composable
 private fun SettingsScreen(
-    dark: Boolean, onTheme: (Boolean) -> Unit, english: Boolean,
+    dark: Boolean,
+    onTheme: (Boolean) -> Unit,
+    english: Boolean,
     onLanguage: (Boolean) -> Unit
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(tr("الإعدادات", english), style = MaterialTheme.typography.headlineSmall)
+        Text(if (english) "Settings" else "الإعدادات", style = MaterialTheme.typography.headlineSmall)
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(16.dp)) {
-                Text(tr("المظهر", english), style = MaterialTheme.typography.titleMedium)
+                Text(if (english) "Appearance" else "المظهر", style = MaterialTheme.typography.titleMedium)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.DarkMode, null, tint = EvilPurple); Spacer(Modifier.width(10.dp))
-                    Text(tr("الوضع الداكن الأسود", english), Modifier.weight(1f)); Switch(dark, onTheme)
+                    Icon(Icons.Default.DarkMode, null, tint = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.width(10.dp))
+                    Text(if (english) "Dark theme" else "الوضع الداكن", Modifier.weight(1f))
+                    Switch(dark, onTheme)
                 }
             }
         }
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(tr("اللغة", english), style = MaterialTheme.typography.titleMedium)
+                Text(if (english) "Language" else "اللغة", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = !english, onClick = { onLanguage(false) }, label = { Text("العربية") })
                     FilterChip(selected = english, onClick = { onLanguage(true) }, label = { Text("English") })
@@ -562,24 +567,10 @@ private fun SettingsScreen(
             }
         }
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.TouchApp, null, tint = EvilPurple); Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) { Text(tr("التحكم بالضغط المزدوج", english)); Text(tr("داخل معاينة الصورة في التطبيق", english), style = MaterialTheme.typography.bodySmall) }
-                    Switch(doubleTap, onDoubleTap)
-                }
-                Text((if (english) "Side touch-zone size: " else "حجم منطقة اللمس الجانبية: ") + "${(sensitivity * 100).toInt()}%")
-                Slider(value = sensitivity, onValueChange = onSensitivity, valueRange = .20f.. .42f)
-                Text(tr("يسار المعاينة: السابقة • يمين المعاينة: التالية • المنتصف: عشوائي", english),
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Evil Backgrounds", style = MaterialTheme.typography.titleMedium)
+                Text(if (english) "Version 3.2 · Your wallpaper collection" else "الإصدار 3.2 · مكتبة خلفياتك",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(tr("تنبيه: زر إمكانية الوصول يغيّر الخلفية من أي تطبيق. أندرويد لا يسمح بالتقاط الضغط المزدوج العادي فوق كل التطبيقات بأمان دون تغيير طريقة اللمس بالنظام.", english),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
-            Column(Modifier.padding(16.dp)) {
-                Text(tr("Evil Backgrounds", english), style = MaterialTheme.typography.titleMedium)
-                Text(tr("الإصدار 3.0 • إدارة وتغيير خلفيات هاتفك", english), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
