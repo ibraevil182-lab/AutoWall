@@ -1,3 +1,3 @@
-Evil Backgrounds 3.2
+Evil Backgrounds 3.4
 Build branch: evil-backgrounds-v3
-Build fix: gallery favorite callback
+Build: online section removed, live preview restored, folder scan moved off main thread
