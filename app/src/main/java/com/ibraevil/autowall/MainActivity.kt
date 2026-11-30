@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import androidx.work.*
@@ -275,12 +277,15 @@ class MainActivity : ComponentActivity() {
                         LaunchedEffect(Unit) { logoScale = 1f }
                         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black, Color(0xFF101010), Color.Black))),
                             contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.scale(animatedScale)) {
-                                Icon(Icons.Default.AutoAwesome, null, tint = EvilPurple, modifier = Modifier.size(46.dp))
-                                Text(tr("EVIL", english), color = Color.White, style = MaterialTheme.typography.displayMedium)
-                                Text(tr("BACKGROUNDS", english), color = Color(0xFFD9B4FF), style = MaterialTheme.typography.titleMedium)
-                                Text(tr("YOUR WALLPAPER WORLD", english), color = Color(0xFF9C7AB7), style = MaterialTheme.typography.labelSmall)
+                                Image(
+                                    painter = painterResource(id = com.ibraevil.autowall.R.drawable.evil_icon_3d),
+                                    contentDescription = "Evil Backgrounds 3D logo",
+                                    modifier = Modifier.size(210.dp),
+                                    contentScale = ContentScale.Fit
+                                )
+                                Text(tr("YOUR WALLPAPER WORLD", english), color = Color(0xFFBDBDBD), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
