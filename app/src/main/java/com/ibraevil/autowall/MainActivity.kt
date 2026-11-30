@@ -313,7 +313,20 @@ class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); refreshCurrentWallpaper() }
 
     private fun toggleFavorite(uri: String) { if (favorites.contains(uri)) favorites.remove(uri) else favorites.add(uri); prefs.edit().putStringSet("favorites", favorites.toSet()).apply() }
-    private fun applyFavorite(uri: String, target: String, done: () -> Unit) { if (uri.startsWith("https://")) { applyRemoteWallpaper(uri, target, done); return }; try { val manager = WallpaperManager.getInstance(this); contentResolver.openInputStream(Uri.parse(uri))?.use { manager.setStream(it, null, true, if (target == "lock") WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM) } ?: throw IllegalStateException("Image unavailable"); done() } catch (_: Exception) { status = "تعذر تطبيق الصورة" } }
+    private fun applyFavorite(uri: String, target: String, done: () -> Unit) {
+        if (uri.startsWith("https://")) { applyRemoteWallpaper(uri, target, done); return }
+        try {
+            val manager = WallpaperManager.getInstance(this)
+            val flags = when (target) {
+                "lock" -> WallpaperManager.FLAG_LOCK
+                "home" -> WallpaperManager.FLAG_SYSTEM
+                else -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+            }
+            contentResolver.openInputStream(Uri.parse(uri))?.use { manager.setStream(it, null, true, flags) }
+                ?: throw IllegalStateException("Image unavailable")
+            done()
+        } catch (_: Exception) { status = "تعذر تطبيق الصورة" }
+    }
     private fun saveRemoteWallpaper(url: String, title: String) {
         val tree = prefs.getString("tree_uri", null)
         if (tree == null) {
@@ -343,7 +356,35 @@ class MainActivity : ComponentActivity() {
         }.start()
     }
 
-    private fun applyRemoteWallpaper(url: String, target: String, done: () -> Unit) { Thread { try { val connection = java.net.URL(url).openConnection(); connection.connectTimeout = 12000; connection.readTimeout = 20000; connection.getInputStream().use { input -> runOnUiThread { try { val manager = WallpaperManager.getInstance(this); manager.setStream(input, null, true, if (target == "lock") WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM); done() } catch (_: Exception) { status = "تعذر تطبيق الصورة" } } } } catch (_: Exception) { runOnUiThread { status = "تعذر تحميل الصورة" } } }.start() }
+    private fun applyRemoteWallpaper(url: String, target: String, done: () -> Unit) {
+        Thread {
+            try {
+                val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 15000
+                    readTimeout = 25000
+                    setRequestProperty("User-Agent", "EVILBackgrounds/3.3 (Android wallpaper app)")
+                }
+                val bytes = try {
+                    if (connection.responseCode !in 200..299) throw IllegalStateException("HTTP ${connection.responseCode}")
+                    connection.inputStream.use { it.readBytes() }
+                } finally { connection.disconnect() }
+                if (bytes.isEmpty()) throw IllegalStateException("Empty image")
+                runOnUiThread {
+                    try {
+                        val flags = when (target) {
+                            "lock" -> WallpaperManager.FLAG_LOCK
+                            "home" -> WallpaperManager.FLAG_SYSTEM
+                            else -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+                        }
+                        WallpaperManager.getInstance(this).setStream(java.io.ByteArrayInputStream(bytes), null, true, flags)
+                        done()
+                    } catch (_: Exception) { status = "تعذر تطبيق الصورة" }
+                }
+            } catch (_: Exception) {
+                runOnUiThread { status = "تعذر تحميل الصورة" }
+            }
+        }.start()
+    }
 
     private fun startRotation(minutes: Int, result: (String) -> Unit) {
         prefs.edit().putInt("interval_minutes", minutes).putBoolean("auto_enabled", true).apply()
@@ -468,9 +509,10 @@ private fun HomeScreen(
                         Text(if (english) "CURRENT WALLPAPER" else "الخلفية الحالية", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = Color.White, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    FilterChip(selected = target == "home", onClick = { onTarget("home") }, label = { Text(if (english) "Home Screen" else "الشاشة الرئيسية") }, modifier = Modifier.weight(1f))
-                    FilterChip(selected = target == "lock", onClick = { onTarget("lock") }, label = { Text(if (english) "Lock Screen" else "شاشة القفل") }, modifier = Modifier.weight(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    FilterChip(selected = target == "both", onClick = { onTarget("both") }, label = { Text(if (english) "Both" else "الاتنين") }, modifier = Modifier.weight(.75f))
+                    FilterChip(selected = target == "home", onClick = { onTarget("home") }, label = { Text(if (english) "Home" else "الرئيسية") }, modifier = Modifier.weight(1f))
+                    FilterChip(selected = target == "lock", onClick = { onTarget("lock") }, label = { Text(if (english) "Lock" else "القفل") }, modifier = Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick = onPrevious, modifier = Modifier.weight(1f)) { Icon(Icons.Default.NavigateBefore, null); Text(if (english) "Previous" else "السابق") }
