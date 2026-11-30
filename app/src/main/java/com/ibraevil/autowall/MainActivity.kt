@@ -177,7 +177,7 @@ class MainActivity : ComponentActivity() {
                         topBar = {
                             TopAppBar(
                                 title = { Column {
-                                    Text(t("EVIL BACKGROUNDS", english), style = MaterialTheme.typography.titleMedium)
+                                    Text(tr("EVIL BACKGROUNDS", english), style = MaterialTheme.typography.titleMedium)
                                     Text(tr("YOUR WALLPAPER WORLD", english), style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 } },
@@ -518,13 +518,13 @@ private fun SettingsScreen(
                 Text(tr("المظهر", english), style = MaterialTheme.typography.titleMedium)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.DarkMode, null, tint = EvilPurple); Spacer(Modifier.width(10.dp))
-                    Text(t("الوضع الداكن الأسود", english), Modifier.weight(1f)); Switch(dark, onTheme)
+                    Text(tr("الوضع الداكن الأسود", english), Modifier.weight(1f)); Switch(dark, onTheme)
                 }
             }
         }
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("اللغة", english), style = MaterialTheme.typography.titleMedium)
+                Text(tr("اللغة", english), style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = !english, onClick = { onLanguage(false) }, label = { Text("العربية") })
                     FilterChip(selected = english, onClick = { onLanguage(true) }, label = { Text("English") })
@@ -533,11 +533,11 @@ private fun SettingsScreen(
         }
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t("خدمة الوصول", english), style = MaterialTheme.typography.titleMedium)
-                Text(t("فعّل الخدمة من إعدادات أندرويد، ثم استخدم زر إمكانية الوصول لتغيير الخلفية من أي تطبيق.", english), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("خدمة الوصول", english), style = MaterialTheme.typography.titleMedium)
+                Text(tr("فعّل الخدمة من إعدادات أندرويد، ثم استخدم زر إمكانية الوصول لتغيير الخلفية من أي تطبيق.", english), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton(onClick = onAccessibility, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Accessibility, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp)); Text(t("فتح إعدادات إمكانية الوصول", english))
+                    Spacer(Modifier.width(8.dp)); Text(tr("فتح إعدادات إمكانية الوصول", english))
                 }
             }
         }
