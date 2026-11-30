@@ -372,7 +372,7 @@ private fun GalleryScreen(folder: String, images: List<DocumentFile>, onPick: ()
                 Text("المعرض فارغ"); Text("اختار مجلد الصور لعرض محتوياته")
                 Button(onClick = onPick) { Text("اختيار مجلد") }
             }
-        } else LazyVerticalGrid(Modifier.weight(1f), columns = GridCells.Fixed(2),
+        } else LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(images, key = { it.uri.toString() }) { file ->
