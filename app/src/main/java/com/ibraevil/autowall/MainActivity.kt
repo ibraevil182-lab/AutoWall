@@ -32,6 +32,7 @@ private enum class WalloraTab(val title: String) {
     HOME("الرئيسية"), GALLERY("المعرض"), SCHEDULE("الجدولة"), SETTINGS("الإعدادات")
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences("autowall", MODE_PRIVATE) }
     private var folderName by mutableStateOf("لم يتم اختيار مجلد")
@@ -262,7 +263,7 @@ private fun GalleryScreen(
                 Text("اختار مجلد الصور لعرض محتوياته")
                 Button(onClick = onPick) { Text("اختيار مجلد") }
             }
-        } else LazyVerticalGrid(columns = GridCells.Fixed(2), contentPadding = PaddingValues(bottom = 20.dp),
+        } else LazyVerticalGrid(modifier = Modifier.weight(1f), columns = GridCells.Fixed(2), contentPadding = PaddingValues(bottom = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(images, key = { it.uri.toString() }) { file ->
                 Card(Modifier.fillMaxWidth().clickable { onSelect(file) }, shape = RoundedCornerShape(16.dp)) {
