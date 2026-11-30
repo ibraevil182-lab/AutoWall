@@ -106,7 +106,7 @@ private val englishText = mapOf(
     "التحكم بالضغط المزدوج" to "Double-tap control",
     "داخل معاينة الصورة في التطبيق" to "Inside the in-app image preview",
     "يسار المعاينة: السابقة • يمين المعاينة: التالية • المنتصف: عشوائي" to "Preview left: previous • right: next • center: random",
-    "التحكم فوق الشاشة الرئيسية أو التطبيقات الأخرى يحتاج خدمة وصول مستقلة وصلاحية يفعّلها المستخدم." to "Control outside the app requires an accessibility service enabled by the user.",
+    "تنبيه: زر إمكانية الوصول يغيّر الخلفية من أي تطبيق. أندرويد لا يسمح بالتقاط الضغط المزدوج العادي فوق كل التطبيقات بأمان دون تغيير طريقة اللمس بالنظام." to "The accessibility button changes the wallpaper from any app. Android cannot safely capture ordinary double taps across all apps without changing system touch behavior.",
     "الإصدار 3.0 • إدارة وتغيير خلفيات هاتفك" to "Version 3.0 • Manage and rotate your wallpapers",
     "تم إيقاف التغيير التلقائي" to "Automatic rotation stopped",
     "اكتب فاصلًا من دقيقة إلى 7 أيام" to "Enter an interval from 1 minute to 7 days",
@@ -411,9 +411,9 @@ private fun HomeScreen(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = onPrevious, modifier = Modifier.weight(1f)) { Icon(Icons.Default.NavigateBefore, null); Text(tr("السابقة", english)) }
-            Button(onClick = onRandom, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Shuffle, null); Text(tr("عشوائي", english)) }
-            OutlinedButton(onClick = onNext, modifier = Modifier.weight(1f)) { Icon(Icons.Default.NavigateNext, null); Text(tr("التالية", english)) }
+            OutlinedButton(onClick = onPrevious, modifier = Modifier.weight(1f)) { Icon(Icons.Default.NavigateBefore, null, modifier = Modifier.size(18.dp)); Text(tr("السابقة", english)) }
+            Button(onClick = onRandom, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Shuffle, null, modifier = Modifier.size(18.dp)); Text(tr("عشوائي", english)) }
+            OutlinedButton(onClick = onNext, modifier = Modifier.weight(1f)) { Icon(Icons.Default.NavigateNext, null, modifier = Modifier.size(18.dp)); Text(tr("التالية", english)) }
         }
         Text(tr("مجلد الصور", english), style = MaterialTheme.typography.titleLarge)
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
@@ -433,7 +433,7 @@ private fun GalleryScreen(folder: String, images: List<DocumentFile>, english: B
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Column { Text(tr("معرض الصور", english), style = MaterialTheme.typography.headlineSmall); Text(if (english) "$folder • ${images.size} images" else "$folder • ${images.size} صورة", style = MaterialTheme.typography.bodySmall) }
-            Button(onClick = onPick) { Icon(Icons.Default.CreateNewFolder, null); Text(tr("مجلد", english)) }
+            Button(onClick = onPick) { Icon(Icons.Default.CreateNewFolder, null, modifier = Modifier.size(18.dp)); Text(tr("مجلد", english)) }
         }
         Spacer(Modifier.height(12.dp))
         if (images.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -552,7 +552,7 @@ private fun SettingsScreen(
                 Slider(value = sensitivity, onValueChange = onSensitivity, valueRange = .20f.. .42f)
                 Text(tr("يسار المعاينة: السابقة • يمين المعاينة: التالية • المنتصف: عشوائي", english),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(tr("التحكم فوق الشاشة الرئيسية أو التطبيقات الأخرى يحتاج خدمة وصول مستقلة وصلاحية يفعّلها المستخدم.", english),
+                Text(tr("تنبيه: زر إمكانية الوصول يغيّر الخلفية من أي تطبيق. أندرويد لا يسمح بالتقاط الضغط المزدوج العادي فوق كل التطبيقات بأمان دون تغيير طريقة اللمس بالنظام.", english),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
