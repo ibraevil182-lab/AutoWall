@@ -76,7 +76,6 @@ private val englishText = mapOf(
     "خلفيتك الحالية" to "Current wallpaper",
     "معاينة الخلفية هتظهر هنا" to "Wallpaper preview appears here",
     "اضغط مرتين: يسار السابقة • يمين التالية • المنتصف عشوائي" to "Double tap: left = previous • right = next • center = random",
-    "التحكم بالضغط المزدوج متوقف" to "Double-tap control is off",
     "التغيير التلقائي مفعّل" to "Automatic rotation enabled",
     "الجدولة تعمل في الخلفية" to "Rotation is running in the background",
     "تحكم في توقيت التغيير من الجدولة" to "Set rotation timing in Schedule",
@@ -107,16 +106,12 @@ private val englishText = mapOf(
     "المظهر" to "Appearance",
     "الوضع الداكن البنفسجي" to "Pure black dark mode",
     "الوضع الداكن الأسود" to "Pure black dark mode",
-    "التحكم بالضغط المزدوج" to "Double-tap control",
     "داخل معاينة الصورة في التطبيق" to "Inside the in-app image preview",
     "يسار المعاينة: السابقة • يمين المعاينة: التالية • المنتصف: عشوائي" to "Preview left: previous • right: next • center: random",
-    "تنبيه: زر إمكانية الوصول يغيّر الخلفية من أي تطبيق. أندرويد لا يسمح بالتقاط الضغط المزدوج العادي فوق كل التطبيقات بأمان دون تغيير طريقة اللمس بالنظام." to "The accessibility button changes the wallpaper from any app. Android cannot safely capture ordinary double taps across all apps without changing system touch behavior.",
     "الإصدار 3.0 • إدارة وتغيير خلفيات هاتفك" to "Version 3.0 • Manage and rotate your wallpapers",
     "تم إيقاف التغيير التلقائي" to "Automatic rotation stopped",
     "اكتب فاصلًا من دقيقة إلى 7 أيام" to "Enter an interval from 1 minute to 7 days",
     "اختار مجلد صور يحتوي على صور أولًا" to "Choose a folder containing images first",
-    "خدمة الوصول" to "Accessibility service",
-    "فتح إعدادات إمكانية الوصول" to "Open Accessibility settings",
     "فعّل الخدمة من إعدادات أندرويد، ثم استخدم زر إمكانية الوصول لتغيير الخلفية من أي تطبيق." to "Enable the service in Android Settings, then use the system accessibility button to change wallpaper from any app.",
     "اللغة" to "Language",
     "العربية" to "Arabic",
@@ -192,10 +187,14 @@ class MainActivity : ComponentActivity() {
                         containerColor = Color.Transparent,
                         topBar = {
                             TopAppBar(
-                                title = { Column {
-                                    Text(tr("EVIL BACKGROUNDS", english), style = MaterialTheme.typography.titleMedium)
-                                    Text(tr("YOUR WALLPAPER WORLD", english), style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Image(painter = painterResource(id = com.ibraevil.autowall.R.drawable.evil_icon_3d),
+                                        contentDescription = "EVIL logo", modifier = Modifier.size(42.dp), contentScale = ContentScale.Fit)
+                                    Column {
+                                        Text("EVIL BACKGROUNDS", style = MaterialTheme.typography.titleMedium)
+                                        Text("YOUR WALLPAPER WORLD", style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 } },
                                 actions = { Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = { english = !english; prefs.edit().putBoolean("english", english).apply() }) { Text(if (english) "عربي" else "EN") }; Icon(Icons.Default.AutoAwesome, null, tint = EvilPurple, modifier = Modifier.size(20.dp).padding(end = 4.dp)) } },
                                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -228,11 +227,15 @@ class MainActivity : ComponentActivity() {
                         ) { page ->
                             when (page) {
                                 WalloraTab.HOME -> HomeScreen(
-                                    actualWallpaper, folderName, images.size, autoEnabled, status, english,
+                                    actualWallpaper, folderName, images.size, autoEnabled, status, english, target,
+                                    { target = it; prefs.edit().putString("target", it).apply() },
+                                    images.take(4),
                                     { folderPicker.launch(null) },
                                     { changeWallpaper(images, 1, target) { currentUri = it } },
                                     { changeWallpaper(images, -1, target) { currentUri = it } },
-                                    { changeRandom(images, target) }
+                                    { changeRandom(images, target) },
+                                    { tab = WalloraTab.GALLERY },
+                                    { tab = WalloraTab.SCHEDULE }
                                 )
                                 WalloraTab.GALLERY -> GalleryScreen(folderName, images, english, favorites.toSet(), { uri -> toggleFavorite(uri) }, { folderPicker.launch(null) }) { file ->
                                     try {
@@ -398,66 +401,96 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun HomeScreen(
     actualWallpaper: Drawable?, folder: String, count: Int, enabled: Boolean, status: String,
-    english: Boolean, onPick: () -> Unit, onNext: () -> Unit,
-    onPrevious: () -> Unit, onRandom: () -> Unit
+    english: Boolean, target: String, onTarget: (String) -> Unit, previewImages: List<DocumentFile>,
+    onPick: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onRandom: () -> Unit,
+    onGallery: () -> Unit, onSchedule: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(tr("خلفيتك الحالية", english), style = MaterialTheme.typography.headlineSmall)
-        Card(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.Black), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .35f))) {
-            Column {
-                Box(Modifier.fillMaxWidth().height(370.dp).background(Color.Black)) {
-                    if (actualWallpaper != null) AsyncImage(model = actualWallpaper, contentDescription = "Current device wallpaper", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                    else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.Wallpaper, null, modifier = Modifier.size(42.dp), tint = EvilPurple)
-                        Text(tr("معاينة الخلفية هتظهر هنا", english))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (english) "Your visual space" else "مساحتك البصرية", style = MaterialTheme.typography.headlineSmall)
+                Text(if (english) "Manage your screen in style" else "تحكم في شكل شاشتك", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Surface(shape = RoundedCornerShape(50), color = Color(0xFF202A31)) {
+                Text("EVIL", Modifier.padding(horizontal = 14.dp, vertical = 7.dp), color = Color(0xFFB9D7E8), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Card(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF101316)),
+            border = BorderStroke(1.dp, Color(0xFF52616B).copy(alpha = .55f))) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (english) "LIVE PREVIEW" else "معاينة مباشرة", style = MaterialTheme.typography.labelLarge, color = Color(0xFFB9D7E8))
+                    Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFF9DB7C7))
+                }
+                Box(Modifier.fillMaxWidth().height(310.dp).background(Color(0xFF080A0C), RoundedCornerShape(20.dp))) {
+                    if (actualWallpaper != null) AsyncImage(model = actualWallpaper, contentDescription = "Current wallpaper", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.Wallpaper, null, modifier = Modifier.size(48.dp), tint = Color(0xFF9DB7C7))
+                        Text(if (english) "Your current wallpaper appears here" else "الخلفية الحالية هتظهر هنا", color = Color.White)
                     }
-                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC080808)))).padding(12.dp)) {
-                        Text(if (english) "Wallpaper currently set on your device" else "الخلفية المعروضة حاليًا على هاتفك",
-                            color = Color.White, style = MaterialTheme.typography.labelSmall)
+                    Surface(Modifier.align(Alignment.BottomStart).padding(12.dp), color = Color(0xCC080A0C), shape = RoundedCornerShape(12.dp)) {
+                        Text(if (english) "CURRENT WALLPAPER" else "الخلفية الحالية", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = Color.White, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column { Text(if (enabled) tr("التغيير التلقائي مفعّل", english) else tr("التغيير التلقائي متوقف", english))
-                        Text(if (enabled) tr("الجدولة تعمل في الخلفية", english) else tr("تحكم في توقيت التغيير من الجدولة", english),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    Icon(if (enabled) Icons.Default.CheckCircle else Icons.Default.PauseCircle, null,
-                        tint = if (enabled) EvilPurple else MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    FilterChip(selected = target == "home", onClick = { onTarget("home") }, label = { Text(if (english) "Home Screen" else "الشاشة الرئيسية") }, modifier = Modifier.weight(1f))
+                    FilterChip(selected = target == "lock", onClick = { onTarget("lock") }, label = { Text(if (english) "Lock Screen" else "شاشة القفل") }, modifier = Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = onPrevious, modifier = Modifier.weight(1f)) { Icon(Icons.Default.NavigateBefore, null); Text(if (english) "Previous" else "السابق") }
+                    Button(onClick = onRandom, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Shuffle, null); Text(if (english) "Random" else "عشوائي") }
+                    OutlinedButton(onClick = onNext, modifier = Modifier.weight(1f)) { Icon(Icons.Default.NavigateNext, null); Text(if (english) "Next" else "التالي") }
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = onPrevious, modifier = Modifier.weight(1f)) { Icon(Icons.Default.NavigateBefore, null, modifier = Modifier.size(18.dp)); Text(tr("السابقة", english)) }
-            Button(onClick = onRandom, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Shuffle, null, modifier = Modifier.size(18.dp)); Text(tr("عشوائي", english)) }
-            OutlinedButton(onClick = onNext, modifier = Modifier.weight(1f)) { Icon(Icons.Default.NavigateNext, null, modifier = Modifier.size(18.dp)); Text(tr("التالية", english)) }
-        }
-        Text(tr("مجلد الصور", english), style = MaterialTheme.typography.titleLarge)
-        Card(
-            Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
+        Card(Modifier.fillMaxWidth().clickable { onSchedule() }, shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .28f))
-        ) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(15.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Default.FolderOpen, null, tint = EvilPurple, modifier = Modifier.size(23.dp))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .35f))) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(shape = RoundedCornerShape(15.dp), color = Color(0xFF202A31)) {
+                    Icon(Icons.Default.Autorenew, null, modifier = Modifier.padding(12.dp).size(25.dp), tint = Color(0xFFB9D7E8))
                 }
-                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(folder, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    Text(if (english) "$count images available" else "$count صورة متاحة",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (english) "AUTOMATIC CHANGE" else "التغيير التلقائي", style = MaterialTheme.typography.titleSmall)
+                    Text(if (enabled) (if (english) "Running in background" else "يعمل في الخلفية") else (if (english) "Tap to configure rotation" else "اضغط لضبط مواعيد التغيير"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                FilledTonalButton(onClick = onPick, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text(tr("اختيار", english))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(count.toString(), style = MaterialTheme.typography.headlineSmall, color = Color(0xFFB9D7E8))
+                    Text(if (english) "PHOTOS" else "صورة", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (english) "MY WALLPAPERS" else "خلفياتي", style = MaterialTheme.typography.titleLarge)
+                Text(folder, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            TextButton(onClick = onGallery) { Text(if (english) "SEE ALL" else "عرض الكل") }
+        }
+        if (previewImages.isEmpty()) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .3f))) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Default.FolderOpen, null, tint = Color(0xFF9DB7C7), modifier = Modifier.size(34.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(if (english) "Your gallery is waiting" else "معرضك مستني صورك")
+                        Text(if (english) "Choose a folder to show your wallpapers here." else "اختار مجلد الصور عشان تظهر خلفياتك هنا.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    FilledTonalButton(onClick = onPick) { Text(if (english) "Choose" else "اختيار") }
+                }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                previewImages.forEach { file ->
+                    Card(Modifier.weight(1f).height(142.dp).clickable { onGallery() }, shape = RoundedCornerShape(16.dp)) {
+                        AsyncImage(model = file.uri, contentDescription = file.name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    }
                 }
             }
         }
-        Text(tr(status, english), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
     }
 }
 
