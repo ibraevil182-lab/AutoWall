@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import java.util.concurrent.TimeUnit
 
 class WallpaperWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
@@ -18,32 +17,32 @@ class WallpaperWorker(context: Context, params: WorkerParameters) : Worker(conte
         if (images.isEmpty()) return Result.failure()
 
         val mode = prefs.getString("mode", "random") ?: "random"
+        val current = prefs.getString("current_uri", null)
         val chosen = if (mode == "random") {
-            images.random()
+            (images.filterNot { it.uri.toString() == current }.ifEmpty { images }).random()
         } else {
-            val index = prefs.getInt("next_index", 0).mod(images.size)
-            prefs.edit().putInt("next_index", (index + 1) % images.size).apply()
-            images[index]
+            val currentIndex = images.indexOfFirst { it.uri.toString() == current }
+            images[(currentIndex + 1).mod(images.size)]
         }
 
         return try {
             val manager = WallpaperManager.getInstance(applicationContext)
+            val target = prefs.getString("target", "both")
             applicationContext.contentResolver.openInputStream(chosen.uri)?.use { stream ->
-                when (prefs.getString("target", "both")) {
+                when (target) {
                     "home" -> manager.setStream(stream, null, true, WallpaperManager.FLAG_SYSTEM)
                     "lock" -> manager.setStream(stream, null, true, WallpaperManager.FLAG_LOCK)
-                    else -> {
-                        manager.setStream(stream, null, true, WallpaperManager.FLAG_SYSTEM)
-                        applicationContext.contentResolver.openInputStream(chosen.uri)?.use { lockStream ->
-                            manager.setStream(lockStream, null, true, WallpaperManager.FLAG_LOCK)
-                        }
-                    }
+                    else -> manager.setStream(stream, null, true, WallpaperManager.FLAG_SYSTEM)
                 }
             } ?: return Result.retry()
+            if (target == "both") {
+                applicationContext.contentResolver.openInputStream(chosen.uri)?.use { lockStream ->
+                    manager.setStream(lockStream, null, true, WallpaperManager.FLAG_LOCK)
+                }
+            }
+            prefs.edit().putString("current_uri", chosen.uri.toString()).apply()
             Result.success()
-        } catch (_: Exception) {
-            Result.retry()
-        }
+        } catch (_: Exception) { Result.retry() }
     }
 
     private fun collectImages(folder: DocumentFile, output: MutableList<DocumentFile>) {
