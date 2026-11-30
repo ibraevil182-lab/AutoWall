@@ -18,5 +18,17 @@
             android:name=".WallpaperAlarmReceiver"
             android:enabled="true"
             android:exported="false" />
+        <service
+            android:name=".WallpaperAccessibilityService"
+            android:label="Evil Backgrounds wallpaper control"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/evil_accessibility_service" />
+        </service>
     </application>
 </manifest>
