@@ -1,8 +1,8 @@
-name: Build AutoWall APK
+name: Build Wallora APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "wallora-ui-upgrade" ]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AutoWall-debug-apk
+          name: Wallora-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
