@@ -338,9 +338,8 @@ class MainActivity : ComponentActivity() {
 
     private fun changeRandom(list: List<DocumentFile>, target: String) {
         if (list.isEmpty()) { status = "لا توجد صور في المجلد"; return }
-        val current = prefs.getString("current_uri", null)
-        val pool = list.filterNot { it.uri.toString() == current }.ifEmpty { list }
-        applyAndSave(pool.random(), target) { currentUri = it }
+        val selected = WallpaperRotation.chooseNext(this, list) ?: return
+        applyAndSave(selected, target) { currentUri = it }
     }
 
     private fun applyAndSave(file: DocumentFile, target: String, done: (String) -> Unit) {
@@ -480,7 +479,7 @@ private fun ScheduleScreen(
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(16.dp)) {
                 Text(tr("طريقة اختيار الصور", english), style = MaterialTheme.typography.titleMedium)
-                listOf("random" to "عشوائي", "ordered" to "بالترتيب").forEach { (v, label) ->
+                listOf("random" to if (english) "Random" else "عشوائي", "ordered" to if (english) "In order" else "بالترتيب").forEach { (v, label) ->
                     Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == v, { onMode(v) }); Text(label) }
                 }
             }
@@ -488,16 +487,18 @@ private fun ScheduleScreen(
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(16.dp)) {
                 Text(tr("تطبيق الخلفية على", english), style = MaterialTheme.typography.titleMedium)
-                listOf("both" to "الرئيسية وشاشة القفل", "home" to "الرئيسية فقط", "lock" to "القفل فقط").forEach { (v, label) ->
+                listOf("both" to if (english) "Home and lock screen" else "الرئيسية وشاشة القفل",
+                    "home" to if (english) "Home screen only" else "الرئيسية فقط",
+                    "lock" to if (english) "Lock screen only" else "القفل فقط").forEach { (v, label) ->
                     Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(target == v, { onTarget(v) }); Text(label) }
                 }
             }
         }
         Button(onClick = if (enabled) onStop else onStart, modifier = Modifier.fillMaxWidth()) {
             Icon(if (enabled) Icons.Default.Pause else Icons.Default.PlayArrow, null)
-            Spacer(Modifier.width(8.dp)); Text(if (enabled) "إيقاف الجدولة" else "تشغيل الجدولة")
+            Spacer(Modifier.width(8.dp)); Text(if (enabled) tr("إيقاف الجدولة", english) else tr("تشغيل الجدولة", english))
         }
-        Text(status, color = MaterialTheme.colorScheme.primary)
+        Text(tr(status, english), color = MaterialTheme.colorScheme.primary)
         Text(tr("ملاحظة: أندرويد قد يؤخر التنفيذ في وضع توفير البطارية، حتى مع المنبه الدقيق.", english), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
