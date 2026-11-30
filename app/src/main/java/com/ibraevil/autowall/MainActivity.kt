@@ -234,7 +234,7 @@ class MainActivity : ComponentActivity() {
                                     { changeWallpaper(images, -1, target) { currentUri = it } },
                                     { changeRandom(images, target) }
                                 )
-                                WalloraTab.GALLERY -> GalleryScreen(folderName, images, english, favorites.toSet(), { file -> toggleFavorite(file.uri.toString()) }, { folderPicker.launch(null) }) { file ->
+                                WalloraTab.GALLERY -> GalleryScreen(folderName, images, english, favorites.toSet(), { uri -> toggleFavorite(uri) }, { folderPicker.launch(null) }) { file ->
                                     try {
                                         applyWallpaper(file, target)
                                         currentUri = file.uri.toString()
