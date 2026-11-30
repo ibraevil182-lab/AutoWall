@@ -49,12 +49,81 @@ import kotlinx.coroutines.delay
 import java.util.concurrent.TimeUnit
 
 private enum class WalloraTab(val title: String) {
-    HOME("الرئيسية"), GALLERY("المعرض"), SCHEDULE("الجدولة"), SETTINGS("الإعدادات")
+    HOME("الرئيسية"), GALLERY("المعرض"), SCHEDULE("الجدولة"), SETTINGS("الإعدادات");
+    fun label(english: Boolean) = tr(title, english)
 }
+
+private val englishText = mapOf(
+    "الرئيسية" to "Home",
+    "المعرض" to "Gallery",
+    "الجدولة" to "Schedule",
+    "الإعدادات" to "Settings",
+    "لم يتم اختيار مجلد" to "No folder selected",
+    "التغيير التلقائي متوقف" to "Automatic rotation is off",
+    "تم تحميل مجلد الصور" to "Image folder loaded",
+    "تعذر الوصول إلى المجلد" to "Cannot access folder",
+    "تم تطبيق الخلفية المختارة" to "Selected wallpaper applied",
+    "تعذر تطبيق الصورة" to "Could not apply image",
+    "اسمح بجدولة المنبهات الدقيقة ثم اضغط تشغيل مرة أخرى" to "Allow exact alarms, then tap Start again",
+    "المجلد المحدد" to "Selected folder",
+    "المجلد غير متاح" to "Folder unavailable",
+    "لا توجد صور في المجلد" to "No images in folder",
+    "تم تغيير الخلفية" to "Wallpaper changed",
+    "خلفيتك الحالية" to "Current wallpaper",
+    "معاينة الخلفية هتظهر هنا" to "Wallpaper preview appears here",
+    "اضغط مرتين: يسار السابقة • يمين التالية • المنتصف عشوائي" to "Double tap: left = previous • right = next • center = random",
+    "التحكم بالضغط المزدوج متوقف" to "Double-tap control is off",
+    "التغيير التلقائي مفعّل" to "Automatic rotation enabled",
+    "الجدولة تعمل في الخلفية" to "Rotation is running in the background",
+    "تحكم في توقيت التغيير من الجدولة" to "Set rotation timing in Schedule",
+    "السابقة" to "Previous",
+    "عشوائي" to "Random",
+    "التالية" to "Next",
+    "مجلد الصور" to "Image folder",
+    "اختيار" to "Choose",
+    "معرض الصور" to "Photo gallery",
+    "مجلد" to "Folder",
+    "صورة" to "Image",
+    "المعرض فارغ" to "Gallery is empty",
+    "اختار مجلد الصور لعرض محتوياته" to "Choose an image folder to view its contents",
+    "اختيار مجلد" to "Choose folder",
+    "جدولة الخلفيات" to "Wallpaper schedule",
+    "الفاصل الزمني" to "Interval",
+    "المدة بالدقائق" to "Interval in minutes",
+    "من دقيقة واحدة إلى 7 أيام. الفواصل القصيرة تحتاج إذن المنبه الدقيق." to "From 1 minute to 7 days. Short intervals require exact-alarm permission.",
+    "طريقة اختيار الصور" to "Image selection",
+    "بالترتيب" to "In order",
+    "تطبيق الخلفية على" to "Apply wallpaper to",
+    "الرئيسية وشاشة القفل" to "Home and lock screen",
+    "الرئيسية فقط" to "Home screen only",
+    "القفل فقط" to "Lock screen only",
+    "إيقاف الجدولة" to "Stop schedule",
+    "تشغيل الجدولة" to "Start schedule",
+    "ملاحظة: أندرويد قد يؤخر التنفيذ في وضع توفير البطارية، حتى مع المنبه الدقيق." to "Note: Android may delay rotation during battery saver, even with exact alarms.",
+    "المظهر" to "Appearance",
+    "الوضع الداكن البنفسجي" to "Pure black dark mode",
+    "الوضع الداكن الأسود" to "Pure black dark mode",
+    "التحكم بالضغط المزدوج" to "Double-tap control",
+    "داخل معاينة الصورة في التطبيق" to "Inside the in-app image preview",
+    "يسار المعاينة: السابقة • يمين المعاينة: التالية • المنتصف: عشوائي" to "Preview left: previous • right: next • center: random",
+    "التحكم فوق الشاشة الرئيسية أو التطبيقات الأخرى يحتاج خدمة وصول مستقلة وصلاحية يفعّلها المستخدم." to "Control outside the app requires an accessibility service enabled by the user.",
+    "الإصدار 3.0 • إدارة وتغيير خلفيات هاتفك" to "Version 3.0 • Manage and rotate your wallpapers",
+    "تم إيقاف التغيير التلقائي" to "Automatic rotation stopped",
+    "اكتب فاصلًا من دقيقة إلى 7 أيام" to "Enter an interval from 1 minute to 7 days",
+    "اختار مجلد صور يحتوي على صور أولًا" to "Choose a folder containing images first",
+    "خدمة الوصول" to "Accessibility service",
+    "فتح إعدادات إمكانية الوصول" to "Open Accessibility settings",
+    "فعّل الخدمة من إعدادات أندرويد، ثم استخدم زر إمكانية الوصول لتغيير الخلفية من أي تطبيق." to "Enable the service in Android Settings, then use the system accessibility button to change wallpaper from any app.",
+    "اللغة" to "Language",
+    "العربية" to "Arabic",
+    "الإنجليزية" to "English"
+)
+private fun tr(value: String, english: Boolean): String = if (english) englishText[value] ?: value else value
+
 
 private val EvilPurple = Color(0xFFB34CFF)
 private val EvilViolet = Color(0xFF762BDB)
-private val EvilDark = Color(0xFF090611)
+private val EvilDark = Color.Black
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
@@ -80,6 +149,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             var tab by remember { mutableStateOf(WalloraTab.HOME) }
             var darkMode by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
+            var english by remember { mutableStateOf(prefs.getBoolean("english", false)) }
             var intervalText by remember { mutableStateOf(prefs.getInt("interval_minutes", 30).toString()) }
             var mode by remember { mutableStateOf(prefs.getString("mode", "random") ?: "random") }
             var target by remember { mutableStateOf(prefs.getString("target", "both") ?: "both") }
@@ -91,10 +161,9 @@ class MainActivity : ComponentActivity() {
 
             val colors = if (darkMode) darkColorScheme(
                 primary = EvilPurple, onPrimary = Color.White, secondary = Color(0xFFCB8BFF),
-                background = Color(0xFF090611), surface = Color(0xFF151020),
-                surfaceVariant = Color(0xFF241A35), onSurface = Color(0xFFF5EEFF),
-                onBackground = Color(0xFFF5EEFF), onSurfaceVariant = Color(0xFFB9A9CC),
-                outline = Color(0xFF55416C)
+                background = Color.Black, surface = Color(0xFF101010),
+                surfaceVariant = Color(0xFF1B1B1B), onSurface = Color(0xFFF5F5F5),
+                onBackground = Color(0xFFF5F5F5), onSurfaceVariant = Color(0xFFB8B8B8), outline = Color(0xFF444444)
             ) else lightColorScheme(
                 primary = Color(0xFF7024B8), secondary = Color(0xFF8C43C7),
                 background = Color(0xFFF8F4FC), surface = Color.White,
@@ -108,11 +177,11 @@ class MainActivity : ComponentActivity() {
                         topBar = {
                             TopAppBar(
                                 title = { Column {
-                                    Text("EVIL BACKGROUNDS", style = MaterialTheme.typography.titleMedium)
+                                    Text(t("EVIL BACKGROUNDS", english), style = MaterialTheme.typography.titleMedium)
                                     Text("YOUR WALLPAPER WORLD", style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 } },
-                                actions = { Icon(Icons.Default.AutoAwesome, null, tint = EvilPurple, modifier = Modifier.padding(end = 18.dp)) },
+                                actions = { Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = { english = !english; prefs.edit().putBoolean("english", english).apply() }) { Text(if (english) "عربي" else "EN") }; Icon(Icons.Default.AutoAwesome, null, tint = EvilPurple, modifier = Modifier.size(20.dp).padding(end = 4.dp)) } },
                                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
                             )
                         },
@@ -125,7 +194,7 @@ class MainActivity : ComponentActivity() {
                                             WalloraTab.GALLERY -> Icons.Default.PhotoLibrary
                                             WalloraTab.SCHEDULE -> Icons.Default.Schedule
                                             WalloraTab.SETTINGS -> Icons.Default.Tune
-                                        }, item.title) }, label = { Text(item.title) })
+                                        }, item.label(english), modifier = Modifier.size(20.dp)) }, label = { Text(item.label(english)) })
                                 }
                             }
                         }
@@ -141,13 +210,13 @@ class MainActivity : ComponentActivity() {
                         ) { page ->
                             when (page) {
                                 WalloraTab.HOME -> HomeScreen(
-                                    currentUri, folderName, images.size, autoEnabled, status, doubleTap, sensitivity,
+                                    currentUri, folderName, images.size, autoEnabled, status, doubleTap, sensitivity, english,
                                     { folderPicker.launch(null) },
                                     { changeWallpaper(images, 1, target) { currentUri = it } },
                                     { changeWallpaper(images, -1, target) { currentUri = it } },
                                     { changeRandom(images, target) }
                                 )
-                                WalloraTab.GALLERY -> GalleryScreen(folderName, images, { folderPicker.launch(null) }) { file ->
+                                WalloraTab.GALLERY -> GalleryScreen(folderName, images, english, { folderPicker.launch(null) }) { file ->
                                     try {
                                         applyWallpaper(file, target)
                                         currentUri = file.uri.toString()
@@ -160,7 +229,7 @@ class MainActivity : ComponentActivity() {
                                     intervalText, { intervalText = it }, mode,
                                     { mode = it; prefs.edit().putString("mode", it).apply() },
                                     target, { target = it; prefs.edit().putString("target", it).apply() },
-                                    autoEnabled, status,
+                                    autoEnabled, status, english,
                                     {
                                         val minutes = intervalText.toIntOrNull()
                                         if (images.isEmpty()) status = "اختار مجلد صور يحتوي على صور أولًا"
@@ -178,7 +247,9 @@ class MainActivity : ComponentActivity() {
                                 WalloraTab.SETTINGS -> SettingsScreen(
                                     darkMode, { darkMode = it; prefs.edit().putBoolean("dark_mode", it).apply() },
                                     doubleTap, { doubleTap = it; prefs.edit().putBoolean("double_tap", it).apply() },
-                                    sensitivity, { sensitivity = it; prefs.edit().putFloat("gesture_zone", it).apply() }
+                                    sensitivity, { sensitivity = it; prefs.edit().putFloat("gesture_zone", it).apply() }, english,
+                                    { english = it; prefs.edit().putBoolean("english", it).apply() },
+                                    { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                                 )
                             }
                         }
@@ -193,11 +264,11 @@ class MainActivity : ComponentActivity() {
                         val animatedScale by animateFloatAsState(if (logoScale > .9f) 1f else .88f,
                             animationSpec = tween(650, easing = FastOutSlowInEasing), label = "splash-scale")
                         LaunchedEffect(Unit) { logoScale = 1f }
-                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF08040F), Color(0xFF1B0B2E), Color(0xFF08040F)))),
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black, Color(0xFF101010), Color.Black))),
                             contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
                                 modifier = Modifier.scale(animatedScale)) {
-                                Icon(Icons.Default.AutoAwesome, null, tint = EvilPurple, modifier = Modifier.size(62.dp))
+                                Icon(Icons.Default.AutoAwesome, null, tint = EvilPurple, modifier = Modifier.size(46.dp))
                                 Text("EVIL", color = Color.White, style = MaterialTheme.typography.displayMedium)
                                 Text("BACKGROUNDS", color = Color(0xFFD9B4FF), style = MaterialTheme.typography.titleMedium)
                                 Text("YOUR WALLPAPER WORLD", color = Color(0xFF9C7AB7), style = MaterialTheme.typography.labelSmall)
@@ -299,7 +370,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun HomeScreen(
     currentUri: String?, folder: String, count: Int, enabled: Boolean, status: String,
-    doubleTap: Boolean, sensitivity: Float, onPick: () -> Unit, onNext: () -> Unit,
+    doubleTap: Boolean, sensitivity: Float, english: Boolean, onPick: () -> Unit, onNext: () -> Unit,
     onPrevious: () -> Unit, onRandom: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -307,7 +378,7 @@ private fun HomeScreen(
         Text("خلفيتك الحالية", style = MaterialTheme.typography.headlineSmall)
         Card(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
             Column {
-                Box(Modifier.fillMaxWidth().height(330.dp).background(MaterialTheme.colorScheme.surfaceVariant)
+                Box(Modifier.fillMaxWidth().height(370.dp).background(Color.Black)
                     .pointerInput(doubleTap, sensitivity, count) {
                         detectTapGestures(onDoubleTap = { point ->
                             if (doubleTap) {
@@ -320,20 +391,20 @@ private fun HomeScreen(
                             }
                         })
                     }) {
-                    if (currentUri != null) AsyncImage(Uri.parse(currentUri), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    if (currentUri != null) AsyncImage(Uri.parse(currentUri), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                     else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.Wallpaper, null, modifier = Modifier.size(54.dp), tint = EvilPurple)
+                        Icon(Icons.Default.Wallpaper, null, modifier = Modifier.size(42.dp), tint = EvilPurple)
                         Text("معاينة الخلفية هتظهر هنا")
                     }
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC08040F)))).padding(12.dp)) {
-                        Text(if (doubleTap) "اضغط مرتين: يسار السابقة • يمين التالية • المنتصف عشوائي" else "التحكم بالضغط المزدوج متوقف",
+                        Text(if (doubleTap) tr("اضغط مرتين: يسار السابقة • يمين التالية • المنتصف عشوائي", english) else tr("التحكم بالضغط المزدوج متوقف", english),
                             color = Color.White, style = MaterialTheme.typography.labelSmall)
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column { Text(if (enabled) "التغيير التلقائي مفعّل" else "التغيير التلقائي متوقف")
-                        Text(if (enabled) "الجدولة تعمل في الخلفية" else "تحكم في توقيت التغيير من الجدولة",
+                    Column { Text(if (enabled) tr("التغيير التلقائي مفعّل", english) else tr("التغيير التلقائي متوقف", english))
+                        Text(if (enabled) tr("الجدولة تعمل في الخلفية", english) else tr("تحكم في توقيت التغيير من الجدولة",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Icon(if (enabled) Icons.Default.CheckCircle else Icons.Default.PauseCircle, null,
                         tint = if (enabled) EvilPurple else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -348,27 +419,27 @@ private fun HomeScreen(
         Text("مجلد الصور", style = MaterialTheme.typography.titleLarge)
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.FolderOpen, null, tint = EvilPurple, modifier = Modifier.size(32.dp))
+                Icon(Icons.Default.FolderOpen, null, tint = EvilPurple, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) { Text(folder, style = MaterialTheme.typography.titleMedium); Text("$count صورة متاحة", style = MaterialTheme.typography.bodySmall) }
+                Column(Modifier.weight(1f)) { Text(folder, style = MaterialTheme.typography.titleMedium); Text(if (english) "$count images available" else "$count صورة متاحة", style = MaterialTheme.typography.bodySmall) }
                 TextButton(onClick = onPick) { Text("اختيار") }
             }
         }
-        Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        Text(tr(status, english), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
     }
 }
 
 @Composable
-private fun GalleryScreen(folder: String, images: List<DocumentFile>, onPick: () -> Unit, onSelect: (DocumentFile) -> Unit) {
+private fun GalleryScreen(folder: String, images: List<DocumentFile>, english: Boolean, onPick: () -> Unit, onSelect: (DocumentFile) -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Column { Text("معرض الصور", style = MaterialTheme.typography.headlineSmall); Text("$folder • ${images.size} صورة", style = MaterialTheme.typography.bodySmall) }
+            Column { Text("معرض الصور", style = MaterialTheme.typography.headlineSmall); Text(if (english) "$folder • ${images.size} images" else "$folder • ${images.size} صورة", style = MaterialTheme.typography.bodySmall) }
             Button(onClick = onPick) { Icon(Icons.Default.CreateNewFolder, null); Text("مجلد") }
         }
         Spacer(Modifier.height(12.dp))
         if (images.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.PhotoLibrary, null, modifier = Modifier.size(52.dp), tint = EvilPurple)
+                Icon(Icons.Default.PhotoLibrary, null, modifier = Modifier.size(42.dp), tint = EvilPurple)
                 Text("المعرض فارغ"); Text("اختار مجلد الصور لعرض محتوياته")
                 Button(onClick = onPick) { Text("اختيار مجلد") }
             }
@@ -388,7 +459,7 @@ private fun GalleryScreen(folder: String, images: List<DocumentFile>, onPick: ()
 @Composable
 private fun ScheduleScreen(
     interval: String, onInterval: (String) -> Unit, mode: String, onMode: (String) -> Unit,
-    target: String, onTarget: (String) -> Unit, enabled: Boolean, status: String,
+    target: String, onTarget: (String) -> Unit, enabled: Boolean, status: String, english: Boolean,
     onStart: () -> Unit, onStop: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -401,7 +472,7 @@ private fun ScheduleScreen(
                     supportingText = { Text("من دقيقة واحدة إلى 7 أيام. الفواصل القصيرة تحتاج إذن المنبه الدقيق.") })
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     listOf("1", "2", "5", "10", "15", "30", "60").forEach { v ->
-                        FilterChip(selected = interval == v, onClick = { onInterval(v) }, label = { Text("$v د") })
+                        FilterChip(selected = interval == v, onClick = { onInterval(v) }, label = { Text(if (english) "$v min" else "$v د") })
                     }
                 }
             }
@@ -435,7 +506,8 @@ private fun ScheduleScreen(
 @Composable
 private fun SettingsScreen(
     dark: Boolean, onTheme: (Boolean) -> Unit, doubleTap: Boolean, onDoubleTap: (Boolean) -> Unit,
-    sensitivity: Float, onSensitivity: (Float) -> Unit
+    sensitivity: Float, onSensitivity: (Float) -> Unit, english: Boolean,
+    onLanguage: (Boolean) -> Unit, onAccessibility: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -445,7 +517,26 @@ private fun SettingsScreen(
                 Text("المظهر", style = MaterialTheme.typography.titleMedium)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.DarkMode, null, tint = EvilPurple); Spacer(Modifier.width(10.dp))
-                    Text("الوضع الداكن البنفسجي", Modifier.weight(1f)); Switch(dark, onTheme)
+                    Text(t("الوضع الداكن الأسود", english), Modifier.weight(1f)); Switch(dark, onTheme)
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("اللغة", english), style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !english, onClick = { onLanguage(false) }, label = { Text("العربية") })
+                    FilterChip(selected = english, onClick = { onLanguage(true) }, label = { Text("English") })
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("خدمة الوصول", english), style = MaterialTheme.typography.titleMedium)
+                Text(t("فعّل الخدمة من إعدادات أندرويد، ثم استخدم زر إمكانية الوصول لتغيير الخلفية من أي تطبيق.", english), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = onAccessibility, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Accessibility, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp)); Text(t("فتح إعدادات إمكانية الوصول", english))
                 }
             }
         }
@@ -456,7 +547,7 @@ private fun SettingsScreen(
                     Column(Modifier.weight(1f)) { Text("التحكم بالضغط المزدوج"); Text("داخل معاينة الصورة في التطبيق", style = MaterialTheme.typography.bodySmall) }
                     Switch(doubleTap, onDoubleTap)
                 }
-                Text("حجم منطقة اللمس الجانبية: ${(sensitivity * 100).toInt()}%")
+                Text((if (english) "Side touch-zone size: " else "حجم منطقة اللمس الجانبية: ") + "${(sensitivity * 100).toInt()}%")
                 Slider(value = sensitivity, onValueChange = onSensitivity, valueRange = .20f.. .42f)
                 Text("يسار المعاينة: السابقة • يمين المعاينة: التالية • المنتصف: عشوائي",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
