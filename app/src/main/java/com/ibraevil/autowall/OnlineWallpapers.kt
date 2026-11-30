@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +58,8 @@ fun OnlineWallpapersScreen(english: Boolean, onFavorite: (String) -> Unit, onApp
     var source by remember { mutableStateOf(WallpaperSource.OPENVERSE) }
     var favorites by remember { mutableStateOf(emptySet<String>()) }
     val scope = rememberCoroutineScope()
+    var preview by remember { mutableStateOf<RemoteWallpaper?>(null) }
+    var previewLoading by remember { mutableStateOf(false) }
 
     suspend fun search(term: String, selected: WallpaperSource = source) {
         loading = true
@@ -117,7 +121,7 @@ fun OnlineWallpapersScreen(english: Boolean, onFavorite: (String) -> Unit, onApp
             items(results, key = { it.original }) { item ->
                 Card(shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .22f)), modifier = Modifier.fillMaxWidth()) {
                     Column {
-                        AsyncImage(model = item.thumbnail, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(220.dp).clickable { onApply(item.original) })
+                        AsyncImage(model = item.thumbnail, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(220.dp).clickable { preview = item })
                         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(item.title.ifBlank { if (english) "Wallpaper" else "خلفية" }, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
                             if (item.creator.isNotBlank()) Text(item.creator, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -127,10 +131,45 @@ fun OnlineWallpapersScreen(english: Boolean, onFavorite: (String) -> Unit, onApp
                             IconButton(onClick = { if (favorites.contains(item.original)) favorites = favorites - item.original else { favorites = favorites + item.original; onFavorite(item.original) } }) {
                                 Icon(if (favorites.contains(item.original)) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = if (english) "Favorite" else "مفضلة")
                             }
-                            IconButton(onClick = { onApply(item.original) }) { Icon(Icons.Default.OpenInNew, contentDescription = if (english) "Apply wallpaper" else "تطبيق الخلفية") }
+                            IconButton(onClick = { preview = item }) { Icon(Icons.Default.OpenInNew, contentDescription = if (english) "Preview wallpaper" else "معاينة الصورة") }
                             IconButton(onClick = { onSave(item.original, item.title) }) { Icon(Icons.Default.Download, contentDescription = if (english) "Add to My Wallpapers" else "إضافة إلى خلفياتي") }
                             IconButton(onClick = { downloadWallpaper(context, item) }) { Icon(Icons.Default.Download, contentDescription = if (english) "Download" else "تنزيل") }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    preview?.let { item ->
+        Dialog(onDismissRequest = { if (!previewLoading) preview = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(item.title.ifBlank { if (english) "Wallpaper preview" else "معاينة الخلفية" }, Modifier.weight(1f), maxLines = 2)
+                        IconButton(onClick = { preview = null }, enabled = !previewLoading) { Icon(Icons.Default.Close, contentDescription = if (english) "Close" else "إغلاق") }
+                    }
+                    AsyncImage(
+                        model = item.original,
+                        contentDescription = item.title,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 280.dp, max = 560.dp),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                    )
+                    Text(if (item.creator.isNotBlank()) item.creator else item.license, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { onSave(item.original, item.title) }, modifier = Modifier.weight(1f), enabled = !previewLoading) {
+                            Icon(Icons.Default.Download, null); Text(if (english) "My Wallpapers" else "حفظ")
+                        }
+                        Button(onClick = { onApply(item.original); preview = null }, modifier = Modifier.weight(1f), enabled = !previewLoading) {
+                            Text(if (english) "Apply" else "تطبيق")
+                        }
+                    }
+                    TextButton(onClick = { downloadWallpaper(context, item); preview = null }, modifier = Modifier.align(Alignment.CenterHorizontally), enabled = !previewLoading) {
+                        Text(if (english) "Download to phone" else "تنزيل إلى الهاتف")
                     }
                 }
             }
@@ -162,7 +201,7 @@ fun FavoritesScreen(favorites: List<String>, english: Boolean, onRemove: (String
 
 private suspend fun searchOpenverse(term: String): List<RemoteWallpaper> {
     val encoded = URLEncoder.encode(term.ifBlank { "wallpaper" }, "UTF-8")
-    val endpoint = "https://api.openverse.org/v1/images/?q=" + encoded + "&page_size=30&filter_dead=true&aspect_ratio=tall"
+    val endpoint = "https://api.openverse.org/v1/images/?q=" + encoded + "&page_size=30&aspect_ratio=tall"
     val json = requestJson(endpoint)
     val array = json.optJSONArray("results") ?: return emptyList()
     val output = mutableListOf<RemoteWallpaper>()
@@ -201,7 +240,7 @@ private suspend fun searchCommons(term: String): List<RemoteWallpaper> {
 private fun requestJson(endpoint: String): JSONObject {
     val connection = URL(endpoint).openConnection() as HttpURLConnection
     connection.requestMethod = "GET"
-    connection.setRequestProperty("User-Agent", "EvilBackgrounds/4.0 (Android wallpaper application)")
+    connection.setRequestProperty("User-Agent", "EVILBackgrounds/3.3 (Android wallpaper search)")
     connection.setRequestProperty("Accept", "application/json")
     connection.connectTimeout = 10000
     connection.readTimeout = 15000
