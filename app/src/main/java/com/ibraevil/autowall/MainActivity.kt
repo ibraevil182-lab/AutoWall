@@ -570,6 +570,47 @@ private fun GalleryScreen(folder: String, images: List<DocumentFile>, english: B
 }
 
 @Composable
+private fun FavoritesScreen(
+    favorites: List<String>,
+    english: Boolean,
+    onRemove: (String) -> Unit,
+    onApply: (String) -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(14.dp)) {
+        Text(if (english) "Favorites" else "المفضلة", style = MaterialTheme.typography.headlineSmall)
+        if (favorites.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(if (english) "Your saved wallpapers will appear here" else "الخلفيات اللي تحفظها هتظهر هنا")
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(favorites, key = { it }) { uri ->
+                    Card(shape = RoundedCornerShape(16.dp)) {
+                        Column {
+                            AsyncImage(
+                                model = uri,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxWidth().height(190.dp).clickable { onApply(uri) },
+                                contentScale = ContentScale.Crop
+                            )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                IconButton(onClick = { onApply(uri) }) { Icon(Icons.Default.Wallpaper, null) }
+                                IconButton(onClick = { onRemove(uri) }) { Icon(Icons.Default.FavoriteBorder, null) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ScheduleScreen(
     interval: String, onInterval: (String) -> Unit, mode: String, onMode: (String) -> Unit,
     target: String, onTarget: (String) -> Unit, enabled: Boolean, status: String, english: Boolean,
