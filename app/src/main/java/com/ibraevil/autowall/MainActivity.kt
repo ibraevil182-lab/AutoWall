@@ -53,7 +53,7 @@ import kotlinx.coroutines.delay
 import java.util.concurrent.TimeUnit
 
 private enum class WalloraTab(val title: String) {
-    HOME("الرئيسية"), GALLERY("المعرض"), ONLINE("Online"), FAVORITES("المفضلة"), SCHEDULE("الجدولة"), SETTINGS("الإعدادات");
+    HOME("الرئيسية"), GALLERY("المعرض"), FAVORITES("المفضلة"), SCHEDULE("الجدولة"), SETTINGS("الإعدادات");
     fun label(english: Boolean) = tr(title, english)
 }
 
@@ -156,7 +156,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         currentUri = prefs.getString("current_uri", null)
-        favorites.addAll(prefs.getStringSet("favorites", emptySet()) ?: emptySet())
+        favorites.addAll((prefs.getStringSet("favorites", emptySet()) ?: emptySet()).filterNot { it.startsWith("https://") })
         refreshCurrentWallpaper()
         loadFolder()
         setContent {
@@ -207,7 +207,6 @@ class MainActivity : ComponentActivity() {
                                         icon = { Icon(when(item) {
                                             WalloraTab.HOME -> Icons.Default.Home
                                             WalloraTab.GALLERY -> Icons.Default.PhotoLibrary
-                                            WalloraTab.ONLINE -> Icons.Default.Language
                                             WalloraTab.FAVORITES -> Icons.Default.Favorite
                                             WalloraTab.SCHEDULE -> Icons.Default.Schedule
                                             WalloraTab.SETTINGS -> Icons.Default.Tune
@@ -220,8 +219,15 @@ class MainActivity : ComponentActivity() {
                             targetState = tab,
                             modifier = Modifier.padding(padding).fillMaxSize(),
                             transitionSpec = {
-                                (fadeIn(tween(190)) + scaleIn(initialScale = .985f, animationSpec = tween(190)))
-                                    .togetherWith(fadeOut(tween(130)))
+                                (fadeIn(tween(220)) + scaleIn(initialScale = .985f, animationSpec = tween(220)) +
+                                androidx.compose.animation.slideInHorizontally(
+                                    animationSpec = tween(220, easing = FastOutSlowInEasing)
+                                ) { it / 18 })
+                                .togetherWith(
+                                    fadeOut(tween(150)) + androidx.compose.animation.slideOutHorizontally(
+                                        animationSpec = tween(150)
+                                    ) { -it / 24 }
+                                )
                             },
                             label = "page-transition"
                         ) { page ->
@@ -229,7 +235,7 @@ class MainActivity : ComponentActivity() {
                                 WalloraTab.HOME -> HomeScreen(
                                     actualWallpaper, folderName, images.size, autoEnabled, status, english, target,
                                     { target = it; prefs.edit().putString("target", it).apply() },
-                                    images.take(4),
+                                    images.take(4), currentUri,
                                     { folderPicker.launch(null) },
                                     { changeWallpaper(images, 1, target) { currentUri = it } },
                                     { changeWallpaper(images, -1, target) { currentUri = it } },
@@ -247,13 +253,7 @@ class MainActivity : ComponentActivity() {
                                         tab = WalloraTab.HOME
                                     } catch (_: Exception) { status = "تعذر تطبيق الصورة" }
                                 }
-                                WalloraTab.ONLINE -> OnlineWallpapersScreen(
-                                    english,
-                                    { url -> if (!favorites.contains(url)) toggleFavorite(url) },
-                                    { url -> applyRemoteWallpaper(url, target) { refreshCurrentWallpaper(); currentUri = null; tab = WalloraTab.HOME } },
-                                    { url, title -> saveRemoteWallpaper(url, title) }
-                                )
-                                WalloraTab.FAVORITES -> FavoritesScreen(favorites.toList(), english, { toggleFavorite(it) }, { uri -> applyFavorite(uri, target) { refreshCurrentWallpaper(); tab = WalloraTab.HOME } })
+                                WalloraTab.FAVORITES -> FavoritesScreen(favorites.filterNot { it.startsWith("https://") }, english, { toggleFavorite(it) }, { uri -> applyFavorite(uri, target) { currentUri = uri; prefs.edit().putString("current_uri", uri).apply(); refreshCurrentWallpaper(); tab = WalloraTab.HOME } })
                                 WalloraTab.SCHEDULE -> ScheduleScreen(
                                     intervalText, { intervalText = it }, mode,
                                     { mode = it; prefs.edit().putString("mode", it).apply() },
@@ -314,7 +314,6 @@ class MainActivity : ComponentActivity() {
 
     private fun toggleFavorite(uri: String) { if (favorites.contains(uri)) favorites.remove(uri) else favorites.add(uri); prefs.edit().putStringSet("favorites", favorites.toSet()).apply() }
     private fun applyFavorite(uri: String, target: String, done: () -> Unit) {
-        if (uri.startsWith("https://")) { applyRemoteWallpaper(uri, target, done); return }
         try {
             val manager = WallpaperManager.getInstance(this)
             val flags = when (target) {
@@ -327,65 +326,6 @@ class MainActivity : ComponentActivity() {
             done()
         } catch (_: Exception) { status = "تعذر تطبيق الصورة" }
     }
-    private fun saveRemoteWallpaper(url: String, title: String) {
-        val tree = prefs.getString("tree_uri", null)
-        if (tree == null) {
-            status = "اختار مجلد My Wallpapers من المعرض الأول"
-            return
-        }
-        Thread {
-            try {
-                val root = DocumentFile.fromTreeUri(this, Uri.parse(tree))
-                    ?: throw IllegalStateException("Folder unavailable")
-                val safeName = title.ifBlank { "Evil_Wallpaper" }
-                    .replace(Regex("[^A-Za-z0-9._-]"), "_").take(60) +
-                    "_" + System.currentTimeMillis() + ".jpg"
-                val destination = root.createFile("image/jpeg", safeName)
-                    ?: throw IllegalStateException("Could not create image")
-                java.net.URL(url).openStream().use { input ->
-                    contentResolver.openOutputStream(destination.uri)?.use { output -> input.copyTo(output) }
-                        ?: throw IllegalStateException("Could not write image")
-                }
-                runOnUiThread {
-                    loadFolder()
-                    status = "تمت إضافة الصورة إلى My Wallpapers"
-                }
-            } catch (_: Exception) {
-                runOnUiThread { status = "تعذر حفظ الصورة. تأكد من اتصال الإنترنت وصلاحية المجلد." }
-            }
-        }.start()
-    }
-
-    private fun applyRemoteWallpaper(url: String, target: String, done: () -> Unit) {
-        Thread {
-            try {
-                val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-                    connectTimeout = 15000
-                    readTimeout = 25000
-                    setRequestProperty("User-Agent", "EVILBackgrounds/3.3 (Android wallpaper app)")
-                }
-                val bytes = try {
-                    if (connection.responseCode !in 200..299) throw IllegalStateException("HTTP ${connection.responseCode}")
-                    connection.inputStream.use { it.readBytes() }
-                } finally { connection.disconnect() }
-                if (bytes.isEmpty()) throw IllegalStateException("Empty image")
-                runOnUiThread {
-                    try {
-                        val flags = when (target) {
-                            "lock" -> WallpaperManager.FLAG_LOCK
-                            "home" -> WallpaperManager.FLAG_SYSTEM
-                            else -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
-                        }
-                        WallpaperManager.getInstance(this).setStream(java.io.ByteArrayInputStream(bytes), null, true, flags)
-                        done()
-                    } catch (_: Exception) { status = "تعذر تطبيق الصورة" }
-                }
-            } catch (_: Exception) {
-                runOnUiThread { status = "تعذر تحميل الصورة" }
-            }
-        }.start()
-    }
-
     private fun startRotation(minutes: Int, result: (String) -> Unit) {
         prefs.edit().putInt("interval_minutes", minutes).putBoolean("auto_enabled", true).apply()
         if (minutes < 15) {
@@ -477,7 +417,7 @@ class MainActivity : ComponentActivity() {
 private fun HomeScreen(
     actualWallpaper: Drawable?, folder: String, count: Int, enabled: Boolean, status: String,
     english: Boolean, target: String, onTarget: (String) -> Unit, previewImages: List<DocumentFile>,
-    onPick: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onRandom: () -> Unit,
+    previewUri: String?, onPick: () -> Unit, onNext: () -> Unit, onPrevious: () -> Unit, onRandom: () -> Unit,
     onGallery: () -> Unit, onSchedule: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -500,8 +440,20 @@ private fun HomeScreen(
                     Icon(Icons.Default.AutoAwesome, null, tint = Color(0xFF9DB7C7))
                 }
                 Box(Modifier.fillMaxWidth().height(310.dp).background(Color(0xFF080A0C), RoundedCornerShape(20.dp))) {
-                    if (actualWallpaper != null) AsyncImage(model = actualWallpaper, contentDescription = "Current wallpaper", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (previewUri != null || actualWallpaper != null) {
+                        AnimatedContent(
+                            targetState = previewUri,
+                            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
+                            label = "live-wallpaper-preview"
+                        ) { selectedUri ->
+                            AsyncImage(
+                                model = selectedUri ?: actualWallpaper,
+                                contentDescription = "Current wallpaper preview",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    } else Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.Wallpaper, null, modifier = Modifier.size(48.dp), tint = Color(0xFF9DB7C7))
                         Text(if (english) "Your current wallpaper appears here" else "الخلفية الحالية هتظهر هنا", color = Color.White)
                     }
@@ -679,7 +631,7 @@ private fun SettingsScreen(
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Evil Backgrounds", style = MaterialTheme.typography.titleMedium)
-                Text(if (english) "Version 3.2 · Your wallpaper collection" else "الإصدار 3.2 · مكتبة خلفياتك",
+                Text(if (english) "Version 3.4 · Your wallpaper collection" else "الإصدار 3.4 · مكتبة خلفياتك",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
