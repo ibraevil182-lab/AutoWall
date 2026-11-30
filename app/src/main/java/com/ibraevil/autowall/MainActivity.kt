@@ -71,8 +71,8 @@ class MainActivity : ComponentActivity() {
                     topBar = {
                         TopAppBar(title = {
                             Column {
-                                Text("WALLORA", style = MaterialTheme.typography.titleLarge)
-                                Text("Wallpaper Studio", style = MaterialTheme.typography.labelSmall,
+                                Text("EVIL BACKGROUNDS", style = MaterialTheme.typography.titleLarge)
+                                Text("3D Wallpaper Gallery", style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }, actions = {
@@ -346,7 +346,7 @@ private fun SettingsScreen(modifier: Modifier, dark: Boolean, onTheme: (Boolean)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 Text("معلومات التطبيق", style = MaterialTheme.typography.titleMedium)
-                Text("Wallora – Wallpaper Studio")
+                Text("Evil Backgrounds")
                 Text("إدارة وتغيير خلفيات هاتفك", style = MaterialTheme.typography.bodySmall)
             }
         }
