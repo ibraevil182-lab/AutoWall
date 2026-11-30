@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -389,7 +390,7 @@ private fun HomeScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(tr("خلفيتك الحالية", english), style = MaterialTheme.typography.headlineSmall)
-        Card(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+        Card(shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.Black), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .35f))) {
             Column {
                 Box(Modifier.fillMaxWidth().height(370.dp).background(Color.Black)
                     .pointerInput(doubleTap, sensitivity, count) {
@@ -430,12 +431,28 @@ private fun HomeScreen(
             OutlinedButton(onClick = onNext, modifier = Modifier.weight(1f)) { Icon(Icons.Default.NavigateNext, null, modifier = Modifier.size(18.dp)); Text(tr("التالية", english)) }
         }
         Text(tr("مجلد الصور", english), style = MaterialTheme.typography.titleLarge)
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .28f))
+        ) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.FolderOpen, null, tint = EvilPurple, modifier = Modifier.size(24.dp))
+                Box(
+                    Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(15.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.FolderOpen, null, tint = EvilPurple, modifier = Modifier.size(23.dp))
+                }
                 Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) { Text(folder, style = MaterialTheme.typography.titleMedium); Text(if (english) "$count images available" else "$count صورة متاحة", style = MaterialTheme.typography.bodySmall) }
-                TextButton(onClick = onPick) { Text(tr("اختيار", english)) }
+                Column(Modifier.weight(1f)) {
+                    Text(folder, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    Text(if (english) "$count images available" else "$count صورة متاحة",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                FilledTonalButton(onClick = onPick, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                    Text(tr("اختيار", english))
+                }
             }
         }
         Text(tr(status, english), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
