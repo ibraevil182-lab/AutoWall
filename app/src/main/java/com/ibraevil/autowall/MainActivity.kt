@@ -247,7 +247,12 @@ class MainActivity : ComponentActivity() {
                                         tab = WalloraTab.HOME
                                     } catch (_: Exception) { status = "تعذر تطبيق الصورة" }
                                 }
-                                WalloraTab.ONLINE -> OnlineWallpapersScreen(english, { url -> if (!favorites.contains(url)) toggleFavorite(url) }, { url -> applyRemoteWallpaper(url, target) { refreshCurrentWallpaper(); currentUri = null; tab = WalloraTab.HOME } })
+                                WalloraTab.ONLINE -> OnlineWallpapersScreen(
+                                    english,
+                                    { url -> if (!favorites.contains(url)) toggleFavorite(url) },
+                                    { url -> applyRemoteWallpaper(url, target) { refreshCurrentWallpaper(); currentUri = null; tab = WalloraTab.HOME } },
+                                    { url, title -> saveRemoteWallpaper(url, title) }
+                                )
                                 WalloraTab.FAVORITES -> FavoritesScreen(favorites.toList(), english, { toggleFavorite(it) }, { uri -> applyFavorite(uri, target) { refreshCurrentWallpaper(); tab = WalloraTab.HOME } })
                                 WalloraTab.SCHEDULE -> ScheduleScreen(
                                     intervalText, { intervalText = it }, mode,
@@ -309,6 +314,35 @@ class MainActivity : ComponentActivity() {
 
     private fun toggleFavorite(uri: String) { if (favorites.contains(uri)) favorites.remove(uri) else favorites.add(uri); prefs.edit().putStringSet("favorites", favorites.toSet()).apply() }
     private fun applyFavorite(uri: String, target: String, done: () -> Unit) { if (uri.startsWith("https://")) { applyRemoteWallpaper(uri, target, done); return }; try { val manager = WallpaperManager.getInstance(this); contentResolver.openInputStream(Uri.parse(uri))?.use { manager.setStream(it, null, true, if (target == "lock") WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM) } ?: throw IllegalStateException("Image unavailable"); done() } catch (_: Exception) { status = "تعذر تطبيق الصورة" } }
+    private fun saveRemoteWallpaper(url: String, title: String) {
+        val tree = prefs.getString("tree_uri", null)
+        if (tree == null) {
+            status = "اختار مجلد My Wallpapers من المعرض الأول"
+            return
+        }
+        Thread {
+            try {
+                val root = DocumentFile.fromTreeUri(this, Uri.parse(tree))
+                    ?: throw IllegalStateException("Folder unavailable")
+                val safeName = title.ifBlank { "Evil_Wallpaper" }
+                    .replace(Regex("[^A-Za-z0-9._-]"), "_").take(60) +
+                    "_" + System.currentTimeMillis() + ".jpg"
+                val destination = root.createFile("image/jpeg", safeName)
+                    ?: throw IllegalStateException("Could not create image")
+                java.net.URL(url).openStream().use { input ->
+                    contentResolver.openOutputStream(destination.uri)?.use { output -> input.copyTo(output) }
+                        ?: throw IllegalStateException("Could not write image")
+                }
+                runOnUiThread {
+                    loadFolder()
+                    status = "تمت إضافة الصورة إلى My Wallpapers"
+                }
+            } catch (_: Exception) {
+                runOnUiThread { status = "تعذر حفظ الصورة. تأكد من اتصال الإنترنت وصلاحية المجلد." }
+            }
+        }.start()
+    }
+
     private fun applyRemoteWallpaper(url: String, target: String, done: () -> Unit) { Thread { try { val connection = java.net.URL(url).openConnection(); connection.connectTimeout = 12000; connection.readTimeout = 20000; connection.getInputStream().use { input -> runOnUiThread { try { val manager = WallpaperManager.getInstance(this); manager.setStream(input, null, true, if (target == "lock") WallpaperManager.FLAG_LOCK else WallpaperManager.FLAG_SYSTEM); done() } catch (_: Exception) { status = "تعذر تطبيق الصورة" } } } } catch (_: Exception) { runOnUiThread { status = "تعذر تحميل الصورة" } } }.start() }
 
     private fun startRotation(minutes: Int, result: (String) -> Unit) {
