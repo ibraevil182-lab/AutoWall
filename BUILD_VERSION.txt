@@ -1,2 +1,3 @@
 Evil Backgrounds 3.2
 Build branch: evil-backgrounds-v3
+Build fix: gallery favorite callback
